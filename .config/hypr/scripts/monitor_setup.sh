@@ -4,19 +4,12 @@
 #
 # One-shot startup helper. Delegates orientation handling to set_orientations.sh
 # (which is also wired to monitor.added for hotplug). This script's remaining
-# jobs are:
-#   1. Reposition eDP-1 if no external DP is attached at startup.
-#   2. Wait for the first window to open before touching the layout
-#      (the master layout needs a window to receive layoutmsg dispatches).
+# job is to wait for the first window to open before touching the layout
+# (the master layout needs a window to receive layoutmsg dispatches).
+# Monitor scale/position live only in hyprland.lua.
 
 LOG="/tmp/monitor_setup.log"
 echo "=== monitor_setup.sh ===" > "$LOG"
-
-# Laptop-only: reposition eDP-1
-if ! hyprctl monitors | grep -q 'DP-'; then
-    echo "Laptop-only mode" >> "$LOG"
-    hyprctl keyword monitor "eDP-1,2880x1920@60,0x0,1.75"
-fi
 
 # Wait for socket, then for first window-open event.
 SOCKET=""
