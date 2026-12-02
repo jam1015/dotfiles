@@ -44,7 +44,12 @@ return
           "MasonLog",
           "MasonUpdate",
           "MasonUpdateAll"
-        }
+        },
+        -- setup must run here (not only in plugin_configs/lsp) or :Mason* commands
+        -- don't exist when mason is loaded via `cmd` before any LSP filetype is opened.
+        config = function()
+          require("mason").setup(require("plugin_configs.lsp.mason_settings").settings())
+        end,
       },
       "williamboman/mason-lspconfig.nvim",
       "folke/neodev.nvim",

@@ -31,11 +31,8 @@ end
 --"texlab",
 local servers = require("plugin_configs.lsp.servers").names()
 
-local settings_obj = require("plugin_configs.lsp.mason_settings")
-
-local settings = settings_obj.settings()
-
-require("mason").setup(settings)
+-- mason.setup() lives in mason.nvim's own lazy spec (plugins/init.lua); it always
+-- loads before this as a dependency of nvim-lspconfig.
 
 require("mason-lspconfig").setup({
 	ensure_installed = servers,

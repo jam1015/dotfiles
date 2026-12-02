@@ -12,6 +12,9 @@
     '(lua "https://github.com/tree-sitter-grammars/tree-sitter-lua"))
   (setq treesit-auto-install t)
   (setq treesit-font-lock-level 4)
+  ;; Built-in markdown-ts-mode (Emacs 31) isn't autoloaded; treesit-auto
+  ;; skips modes that aren't fboundp.
+  (autoload 'markdown-ts-mode "markdown-ts-mode" nil t)
   (treesit-auto-add-to-auto-mode-alist 'all)
   (global-treesit-auto-mode)
 

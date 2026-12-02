@@ -14,8 +14,8 @@ vsync = true
 wsl = false
 
 [font]
-normal = ["Iosevka Slab"]
-bold = ["Iosevka Slab:Bold"]
-italic = ["Iosevka Slab:Italic"]
-bold_italic = ["Iosevka Slab:Bold:Italic"]
+normal = ["CMU Typewriter Slashed"]
+bold = ["CMU Typewriter Slashed:Bold"]
+italic = ["CMU Typewriter Slashed:Italic"]
+bold_italic = ["CMU Typewriter Slashed:Bold:Italic"]
 size = 10.0

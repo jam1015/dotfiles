@@ -55,6 +55,7 @@ jquerylib
 jsonlite
 knitr
 labeling
+languageserver
 lifecycle
 lubridate
 mapproj

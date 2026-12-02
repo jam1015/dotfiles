@@ -4,6 +4,12 @@
 --\_)__) \__/ (__)\_)(_/!*
 local type = "mine" -- "lazy", "debug"
 
+-- Don't let background jobs (Mason installers, git, etc.) inherit GPG_TTY: if one of them
+-- ends up calling gpg (e.g. git credential -> gopass), pinentry-curses would draw on nvim's
+-- tty and fight it for keystrokes. Without it, gpg fails fast (or uses the agent cache).
+-- :terminal shells re-export it from ~/.zshrc_personal, so gopass still works there.
+vim.env.GPG_TTY = nil
+
 if type == "mine" then
   require("autocommands") -- ~/.config/nvim/lua/autocommands.lua
   require("keymaps")     -- ~/.config/nvim/lua/keymaps/init.lua
