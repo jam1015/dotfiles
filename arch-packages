@@ -33,6 +33,7 @@ alsa-topology-conf
 alsa-ucm-conf
 alsa-utils
 amd-ucode
+aml
 analitza
 angelfish
 ant
@@ -821,6 +822,7 @@ kalzium
 kamera
 kamoso
 kanagram
+kanshi
 kapman
 kapptemplate
 karchive
@@ -1415,6 +1417,7 @@ librttopo
 libsamplerate
 libsasl
 libsass
+libscfg
 libseccomp
 libsecret
 libshout
@@ -2460,6 +2463,7 @@ uv
 uwsm
 v4l-utils
 vala
+vali
 vapoursynth
 verdict
 vid.stab

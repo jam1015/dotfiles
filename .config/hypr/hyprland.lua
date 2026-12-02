@@ -9,11 +9,9 @@ hl.config({
 })
 
 -- ─── A) Monitors ──────────────────────────────────────────────────────────────
--- Match by EDID description (make model serial) so dock port shuffling
--- doesn't break the layout. Try #1: 672FY43 = portrait/left, 8JY0FZ2 = landscape/right.
-hl.monitor({ output = "desc:Dell Inc. DELL P2419H 672FY43", mode = "1920x1080@60", position = "0x0",      scale = 1, transform = 1 })
-hl.monitor({ output = "desc:Dell Inc. DELL P2419H 8JY0FZ2", mode = "1920x1080@60", position = "1080x0",   scale = 1 })
-hl.monitor({ output = "eDP-1",                              mode = "2880x1920@60", position = "1080x1080", scale = 1.6 })
+-- Layout, scale and rotation are owned by kanshi (~/.config/kanshi/config),
+-- which applies a profile on every hotplug. This catch-all only covers the
+-- moment before kanshi starts and any screen no kanshi profile matches.
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
 -- ─── B) Environment Variables ─────────────────────────────────────────────────
@@ -32,13 +30,18 @@ hl.env("XCURSOR_THEME", "Breeze5")
 hl.env("XCURSOR_SIZE", "24")
 
 -- ─── C) Autostart ─────────────────────────────────────────────────────────────
--- Re-apply master-layout orientation whenever a monitor is attached.
--- (monitor_setup.sh handles the one-shot startup case; this handles re-plugs.)
-hl.on("monitor.added", function()
-  hl.exec_cmd("~/.config/hypr/scripts/set_orientations.sh")
+-- Hotplug orientation is handled by kanshi's per-profile `exec`
+-- (it runs after the new transform is applied; monitor.added fired too early).
+-- monitor_setup.sh still handles the one-shot startup case.
+
+-- A config reload re-applies the catch-all monitor rule above, clobbering
+-- kanshi's layout; have kanshi re-apply its profile. (No-op if not running.)
+hl.on("config.reloaded", function()
+  hl.exec_cmd("kanshictl reload")
 end)
 
 hl.on("hyprland.start", function()
+  hl.exec_cmd("kanshi")
   hl.exec_cmd("~/.config/hypr/scripts/monitor_setup.sh")
   hl.exec_cmd("dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XAUTHORITY")
   hl.exec_cmd("sh -c 'killall fcitx5; fcitx5 -d'")

@@ -6,8 +6,8 @@
 #   portrait  → orientationtop
 #   landscape → orientationleft
 #
-# Called at startup by monitor_setup.sh and automatically on monitor hotplug
-# via a hook in hyprland.lua.
+# Called at startup by monitor_setup.sh, and by kanshi (profile `exec`)
+# after every hotplug / profile change.
 
 hyprctl monitors -j | jq -c '.[]' | while read -r mon; do
     name=$(echo "$mon" | jq -r '.name')

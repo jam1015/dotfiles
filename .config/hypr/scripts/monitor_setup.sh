@@ -3,10 +3,10 @@
 # monitor_setup.sh
 #
 # One-shot startup helper. Delegates orientation handling to set_orientations.sh
-# (which is also wired to monitor.added for hotplug). This script's remaining
+# (kanshi also runs it after each hotplug). This script's remaining
 # job is to wait for the first window to open before touching the layout
 # (the master layout needs a window to receive layoutmsg dispatches).
-# Monitor scale/position live only in hyprland.lua.
+# Monitor scale/position/rotation live in ~/.config/kanshi/config.
 
 LOG="/tmp/monitor_setup.log"
 echo "=== monitor_setup.sh ===" > "$LOG"
