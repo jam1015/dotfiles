@@ -9,6 +9,6 @@ if [ -z "$CWD" ] || [ ! -d "$CWD" ]; then
     CWD="$HOME"
 fi
 
-# *CLAUDE CHANGE* reverted from foot back to kitty.
-#exec /usr/bin/foot --working-directory="$CWD"
-exec /usr/bin/kitty --single-instance --directory="$CWD"
+# Switched back to foot (kitty clips glyphs to their cells).
+exec /usr/bin/foot --working-directory="$CWD"
+#exec /usr/bin/kitty --single-instance --directory="$CWD"
