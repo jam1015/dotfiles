@@ -34,8 +34,9 @@ local servers = require("plugin_configs.lsp.servers").names()
 -- mason.setup() lives in mason.nvim's own lazy spec (plugins/init.lua); it always
 -- loads before this as a dependency of nvim-lspconfig.
 
+-- Termux: many Mason-built binaries don't run on Android; install servers with `pkg` instead
 require("mason-lspconfig").setup({
-	ensure_installed = servers,
+	ensure_installed = require("termux").is_termux and {} or servers,
 })
 
 --local cmp_lsp = require("cmp-nvim-lsp")
@@ -60,7 +61,11 @@ for _, server in ipairs(servers) do
 	--
 	--	--vim.notify("setting up " .. server )
 	vim.lsp.config(server, opts)
-	vim.lsp.enable(server)
+	-- Termux: Mason is off there, so only enable servers whose binary is actually on PATH
+	-- (otherwise every matching buffer errors with "Spawning language server ... failed")
+	if not require("termux").is_termux or require("termux").lsp_available(server) then
+		vim.lsp.enable(server)
+	end
 	--  lspconfig[server].setup(opts)
 end
 

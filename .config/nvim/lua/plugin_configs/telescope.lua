@@ -161,4 +161,5 @@ telescope.setup {
 }
 
 telescope.load_extension('file_browser')
-telescope.load_extension('fzf')
+-- fzf-native may be absent (e.g. Termux without make/cc): don't error, fall back to the default sorter
+pcall(telescope.load_extension, 'fzf')

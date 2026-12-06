@@ -39,6 +39,8 @@ require("lazy").setup({
   },
   -- automatically check for plugin updates
   checker = { enabled = false },
+  -- no plugin needs luarocks; disabling it avoids the hererocks/luarocks checkhealth error (Termux has no python)
+  rocks = { enabled = false },
   lazy = true, -- should plugins be lazy-loaded?
 
 })

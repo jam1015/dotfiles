@@ -361,7 +361,8 @@ return
       {
         "L3MON4D3/LuaSnip", -- tag = "v<CurrentMajor>.*",
         event = "InsertEnter",
-        build = "make install_jsregexp",
+        -- Termux: skip the jsregexp build when there is no make/C compiler (it would just fail)
+        build = (require("termux").has("make") and require("termux").has_cc()) and "make install_jsregexp" or nil,
         dependencies = { "rafamadriz/friendly-snippets" },
         config = function()
           require("plugin_configs.LuaSnip")
@@ -425,6 +426,8 @@ return
   {
     "linrongbin16/fzfx.nvim",
     enabled = true,
+    -- Termux: without an fzf binary, junegunn/fzf blocks startup asking "Download binary? (y/n)"
+    cond = function() return require("termux").has("fzf") end,
     event = "VeryLazy",
     dependencies = { "nvim-tree/nvim-web-devicons", 'junegunn/fzf' },
 
@@ -441,7 +444,9 @@ return
     -- cmd = "Telescope",
     enabled = true,
     dependencies = { "nvim-lua/plenary.nvim",
-      { 'nvim-telescope/telescope-fzf-native.nvim', build = 'make' },
+      -- Termux: only build/use fzf-native when make + a C compiler exist
+      { 'nvim-telescope/telescope-fzf-native.nvim', build = 'make',
+        cond = function() return require("termux").has("make") and require("termux").has_cc() end },
       "nvim-telescope/telescope-file-browser.nvim" },
     config = function()
       require("plugin_configs.telescope")
@@ -608,6 +613,11 @@ return
   }),
   {
     "R-nvim/R.nvim",
+    -- Termux: R.nvim needs R plus make/cc (nvimcom + its "rout" tree-sitter parser); skip it otherwise
+    cond = function()
+      local t = require("termux")
+      return not t.is_termux or (t.has("R") and t.has("make") and t.has_cc())
+    end,
     -- *CLAUDE CHANGE* lazy-load on R-adjacent filetypes (was ~5ms at startup).
     -- Includes R, R Markdown, Quarto, Sweave (Rnoweb), and TeX (often used for
     -- knitr/Sweave + .Rprofile-style files). Rprofile files default to ft=r anyway.

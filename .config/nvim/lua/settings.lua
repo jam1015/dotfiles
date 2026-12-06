@@ -70,7 +70,9 @@ set.cindent = false
 set.smartindent = false
 set.wildmenu = true
 set.wildmode = 'longest:full,full'
-set.wildignorecase = true
+-- Termux: with 'wildignorecase' on, glob() returns nothing on Android, which breaks
+-- plugins that glob their own files (vimtex errors E684 when opening .tex).
+set.wildignorecase = not require("termux").is_termux
 set.wildignore = '*.git/*,*.tags,tags,*.o,*.class,*.ccls-cache'
 set.wildoptions = "fuzzy,pum,tagfile"
 set.ignorecase = true
@@ -131,7 +133,15 @@ else
 end
 
 local function setup_clipboard()
-  if os.getenv("TMUX") then
+  if require("termux").is_termux and vim.fn.executable("termux-clipboard-set") == 1 then
+    -- Termux: needs `pkg install termux-api` plus the Termux:API app
+    vim.g.clipboard = {
+      name = "termux-clipboard",
+      copy = { ["+"] = { "termux-clipboard-set" }, ["*"] = { "termux-clipboard-set" } },
+      paste = { ["+"] = { "termux-clipboard-get" }, ["*"] = { "termux-clipboard-get" } },
+      cache_enabled = false,
+    }
+  elseif os.getenv("TMUX") then
     vim.g.clipboard = {
       name = 'tmux-clipboard',
       copy = {
