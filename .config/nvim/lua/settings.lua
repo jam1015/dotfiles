@@ -24,7 +24,26 @@ else
   colorscheme = "bluloco"
 end
 
-if os.getenv("DISPLAY") then
+-- Does the terminal we're drawing to support 24-bit color? (Not the same as having
+-- an X/Wayland display: e.g. ssh into Termux from foot has truecolor but no $DISPLAY.)
+-- Nvim's own termguicolors detection runs asynchronously after init.lua, so it can't
+-- be used to pick the colorscheme here.
+local function has_truecolor()
+  local colorterm = os.getenv("COLORTERM") or ""
+  if colorterm == "truecolor" or colorterm == "24bit" then return true end
+  local term = os.getenv("TERM") or ""
+  if term:match("^foot") or term:match("kitty") or term:match("alacritty")
+    or term:match("wezterm") or term:match("ghostty") or term:match("%-direct$") then
+    return true
+  end
+  if term == "linux" then return false end
+  -- graphical session: practically every terminal emulator there does truecolor
+  return (os.getenv("DISPLAY") or "") ~= "" or (os.getenv("WAYLAND_DISPLAY") or "") ~= ""
+end
+local truecolor = has_truecolor()
+set.termguicolors = truecolor
+
+if truecolor then
   local status_ok, out = pcall(vim.cmd, "colorscheme " .. colorscheme)
   if not status_ok then
     vim.cmd([[colorscheme elflord]])
@@ -91,10 +110,6 @@ set.number = true
 set.relativenumber = true
 set.equalalways = false
 set.spelllang = "en-custom"
-if os.getenv("DISPLAY") then
-  set.termguicolors = true
-else
-end
 --vim.api.nvim_create_autocmd("BufReadPost", {
 --  pattern = "*",
 --  callback = function()
@@ -125,11 +140,16 @@ set.shada = "'1000"
 -- see yanky config for clipboard settingss
 
 --setting clipboard settings
-if os.getenv("DISPLAY") then
-  --if not os.getenv("SSH_CONNECTION") and not os.getenv("CHROME_REMOTE_DESKTOP_SESSION") then
+-- Make the system clipboard the default register whenever one is reachable: an X/Wayland
+-- display, or Termux with termux-api (works without any display, even over ssh).
+local function has_system_clipboard()
+  if (os.getenv("DISPLAY") or "") ~= "" or (os.getenv("WAYLAND_DISPLAY") or "") ~= "" then
+    return true
+  end
+  return vim.env.TERMUX_VERSION ~= nil and vim.fn.executable("termux-clipboard-set") == 1
+end
+if has_system_clipboard() then
   vim.opt.clipboard = 'unnamedplus'
-  --end
-else
 end
 
 local function setup_clipboard()
