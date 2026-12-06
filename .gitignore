@@ -264,6 +264,7 @@ context.md
 instructions.md    
 cscope.out.files
 .local/bin/late
+.local/bin/claude
 .authinfo
 .authinfo.gpg
 
