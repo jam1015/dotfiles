@@ -1,0 +1,24 @@
+# kanshi: output profiles, applied automatically on every hotplug.
+# Outputs are matched by "make model serial" so dock port shuffling
+# (DP-11 vs DP-13 ...) doesn't matter. Positions are in logical pixels.
+#
+# After a profile is applied, set_orientations.sh re-picks the master-layout
+# orientation per monitor from the transform kanshi just set (Hyprland-only;
+# harmless no-op elsewhere).
+#
+# Apply changes to this file with: kanshictl reload
+
+# Home desk: portrait Dell on the left, landscape Dell on the right,
+# laptop panel centred below the right-hand Dell.
+profile docked {
+    output "Dell Inc. DELL P2419H 672FY43" mode 1920x1080@60 position 0,0 scale 1 transform 90
+    output "Dell Inc. DELL P2419H 8JY0FZ2" mode 1920x1080@60 position 1080,0 scale 1
+    output eDP-1 mode 2880x1920@60 position 1080,1080 scale 1.6
+    exec ~/.config/hypr/scripts/set_orientations.sh
+}
+
+# Laptop on its own: slightly larger UI.
+profile laptop {
+    output eDP-1 mode 2880x1920@60 position 0,0 scale 1.75
+    exec ~/.config/hypr/scripts/set_orientations.sh
+}

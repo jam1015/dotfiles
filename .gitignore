@@ -341,3 +341,12 @@ cscope.out.files
 .config/user-dirs.locale
 .config/welcome*
 .config/mgba/*.sqlite3
+
+# Machine-local state / caches
+.dir-locals-2.el
+.config/Signal/
+.local/share/fcitx5/
+.local/share/neovide/
+.local/share/pki/
+.local/share/pnpm/
+.local/share/zathura/
