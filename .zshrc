@@ -147,4 +147,8 @@ precmd_functions+=(_claude_reset_cursor)
 
 
 # Added by Antigravity CLI installer
-export PATH="/home/jordan/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
+
+# GPG / gopass
+export GPG_TTY=$(tty)
+export PATH=$PATH:$HOME/go/bin
