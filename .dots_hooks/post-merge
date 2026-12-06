@@ -1,0 +1,7 @@
+#!/bin/sh
+# Fast-forward merges and pulls skip pre-merge-commit, so check afterwards.
+"$(dirname "$0")/check-machine-paths" worktree || {
+    echo "  This merge already happened (fast-forward). Restore and commit:" >&2
+    echo "    git checkout ORIG_HEAD -- .gnupg/gpg-agent.conf && git commit -m 'restore device pinentry'" >&2
+}
+exit 0

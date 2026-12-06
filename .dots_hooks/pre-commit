@@ -1,0 +1,5 @@
+#!/bin/sh
+"$(dirname "$0")/check-machine-paths" index || {
+    echo "  Fix: git checkout HEAD -- .gnupg/gpg-agent.conf   (or commit with --no-verify)" >&2
+    exit 1
+}
