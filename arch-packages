@@ -2362,6 +2362,7 @@ systemd-sysvcompat
 systemdgenie
 systemsettings
 taglib
+tailscale
 talloc
 tar
 tcl

@@ -170,6 +170,10 @@ hl.bind("CTRL + ALT + Delete", hl.dsp.exit())
 hl.bind("SUPER + SHIFT + E", hl.dsp.exit())
 hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"))
 
+-- foot: Ctrl+Shift+H = scrollback in nvim, or visible screen inside full-screen apps.
+-- Passed through to non-foot windows. See scripts/foot_dump.sh.
+hl.bind("CTRL + SHIFT + H", hl.dsp.exec_cmd("~/.config/hypr/scripts/foot_dump.sh"))
+
 -- Enter prefix submap on Super press.
 -- NOTE: modkey-only binds in Lua require the TARGET modmask + release flag.
 hl.bind("SUPER + SUPER_L", hl.dsp.submap("prefix"), { release = true })

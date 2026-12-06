@@ -88,8 +88,8 @@ cmp.setup({
     expandable_indicator = true,
     fields = { "kind", "abbr", "menu" },
     format = function(outer_entry, outer_vim_item) -- should be a function that returns a completed item
-      output_to_file({ "outer item" }, "/home/jordan/cmp_debug.txt")
-      output_to_file(outer_vim_item, "/home/jordan/cmp_debug.txt")
+     -- output_to_file({ "outer item" }, "/home/jordan/cmp_debug.txt")
+     -- output_to_file(outer_vim_item, "/home/jordan/cmp_debug.txt")
       local kind = lspkind.cmp_format({
         -- cmp_format returns a function, and we immediately call it
         mode = "symbol_text",

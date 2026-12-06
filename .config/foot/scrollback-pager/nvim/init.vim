@@ -3,7 +3,7 @@
 set packpath+=~/.config/foot/scrollback-pager/nvim
 
 " ===== Buffer settings =====
-set relativenumber           " show line numbers
+set norelativenumber         " no line numbers
 set noswapfile               " no swapfile for performance
 set nobackup                 " no backup file
 " *CLAUDE CHANGE* setting buftype=nofile at startup blocks the cmdline file
@@ -14,7 +14,7 @@ augroup scrollback_pager_buftype
   autocmd!
   autocmd BufReadPost * setlocal buftype=nofile bufhidden=wipe
 augroup END
-set number                   " show absolute line number
+set nonumber                 " no line numbers
 
 " ===== UI enhancements =====
 set termguicolors            " enable true color support
