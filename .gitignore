@@ -351,5 +351,3 @@ cscope.out.files
 .local/share/pnpm/
 .local/share/zathura/
 
-# per-machine: copy from .gnupg/gpg-agent.conf.<machine>
-/.gnupg/gpg-agent.conf
