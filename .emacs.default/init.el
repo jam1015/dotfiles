@@ -11,6 +11,7 @@
 (require 'package-mappings)
 (require 'magit-config)
 (require 'eshell-config)
+(require 'pinentry-config)
 (require 'dired-config)
 
 ;;(load-relative "straight_setup.el")
