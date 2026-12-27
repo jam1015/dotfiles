@@ -23,3 +23,6 @@
 [submodule ".local/share/fonts/cmu-typewriter-dotted"]
 	path = .local/share/fonts/cmu-typewriter-dotted
 	url = https://github.com/jam1015/cmu-typewriter-dotted
+[submodule ".local/share/fonts/courier-prime-slashed"]
+	path = .local/share/fonts/courier-prime-slashed
+	url = https://github.com/jam1015/courier-prime-slashed

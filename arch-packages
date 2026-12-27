@@ -156,6 +156,7 @@ clang19
 clang20
 clang21
 clang22
+claude-agent-acp
 claude-code
 clinfo
 clisp
@@ -317,6 +318,7 @@ filelight
 filesystem
 findutils
 firefox
+firefox-developer-edition
 firewall-applet
 firewall-config
 firewalld
@@ -355,6 +357,7 @@ fuzzel
 fwupd
 fwupd-efi
 fzf
+fzf-tab
 galculator
 gamescope
 gammastep
@@ -2262,6 +2265,7 @@ rubygems
 run-parts
 runc
 rust
+rustnet
 s-nail
 s-tui
 samba
@@ -2424,6 +2428,7 @@ tree-sitter-vimdoc
 tslib
 ttc-iosevka-slab
 ttf-bitstream-vera
+ttf-courier-prime
 ttf-dejavu
 ttf-fantasque-nerd
 ttf-fantasque-sans-mono
@@ -2684,6 +2689,7 @@ zlib
 zlib-ng
 zoxide
 zsh
+zsh-autocomplete
 zsh-autosuggestions
 zsh-completions
 zsh-syntax-highlighting
