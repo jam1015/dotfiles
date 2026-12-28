@@ -356,3 +356,7 @@ cscope.out.files
 .config/fontforge/
 .emacs.default/agent/
 .local/share/zsh/
+
+# Runtime/UI state
+.config/fcitx/
+.config/kaddressbookrc

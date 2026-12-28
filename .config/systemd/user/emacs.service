@@ -1,5 +1,9 @@
 [Unit]
 Description=Neomacs (Emacs) daemon
+# Start only once the compositor is up and has exported WAYLAND_DISPLAY;
+# under default.target the daemon came up before Hyprland and couldn't open frames.
+PartOf=graphical-session.target
+After=graphical-session.target
 
 [Service]
 Type=forking
@@ -9,5 +13,4 @@ Restart=on-failure
 PassEnvironment=WAYLAND_DISPLAY DISPLAY XAUTHORITY
 
 [Install]
-WantedBy=default.target
-
+WantedBy=graphical-session.target
