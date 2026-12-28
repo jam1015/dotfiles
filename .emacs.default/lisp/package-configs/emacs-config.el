@@ -38,7 +38,14 @@
 
   :config
   (set-face-attribute 'default nil :family my/default-font-family :height my/default-font-height)
-  ;(add-to-list 'default-frame-alist '(font . "CMU Typewriter Slashed-9"))
+  ;; The daemon has no GUI display at init, so the face setting above (and
+  ;; the theme-time re-apply, which needs `find-font') doesn't reach client
+  ;; frames.  Give every new frame the font, and re-apply once each client
+  ;; frame exists.
+  (add-to-list 'default-frame-alist
+               `(font . ,(format "%s-%d" my/default-font-family
+                                 (/ my/default-font-height 10))))
+  (add-hook 'server-after-make-frame-hook #'my/apply-default-font)
   ;; Disable cursor blinking
   (blink-cursor-mode 0)
 	
@@ -64,9 +71,12 @@
   )
 
 ;; Neomacs: turn off the cursor effects it ships on by default.
-;; Blinking already follows `blink-cursor-mode' (off above).  Never
-;; loads in GNU Emacs, which has no `neomacs-effects'.
+;; Never loads in GNU Emacs, which has no `neomacs-effects'.
 (with-eval-after-load 'neomacs-effects
+  ;; Blinking is done by the renderer, which mirrors `blink-cursor-mode'
+  ;; only from `window-setup-hook' -- under the daemon that runs before any
+  ;; GUI frame exists, so the renderer kept blinking.  Set it directly.
+  (setopt neomacs-cursor-blink-enabled nil)
   (setopt neomacs-cursor-motion-enabled nil)        ; cursor sliding/trail
   (customize-set-variable 'neomacs-effect-cursor-color-cycle
                           '(:enabled nil)))         ; rainbow cursor
