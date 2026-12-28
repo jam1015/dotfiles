@@ -103,5 +103,6 @@
 (require 'r-ts-mode-config)
 (require 'pdf-tools-config)
 (require 'auctex-config)
+(require 'config-file-modes-config)
 
 ;;;end init.el
