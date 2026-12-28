@@ -13,7 +13,9 @@
     (display-line-numbers-mode -1))
   :hook ((pdf-view-mode . my/pdf-view-disable-line-numbers)
          (pdf-view-mode . pdf-tools-enable-minor-modes)
-         (pdf-view-mode . pdf-sync-minor-mode))
+         (pdf-view-mode . pdf-sync-minor-mode)
+         ;; Continuous scrolling across pages, like zathura.
+         (pdf-view-mode . pdf-view-roll-minor-mode))
   :custom
   (pdf-view-display-size 'fit-page)
   (pdf-sync-backward-display-action
@@ -63,6 +65,16 @@
 
 (with-eval-after-load 'evil-collection-pdf
   (advice-add 'evil-collection-pdf-yank :override #'my/evil-collection-pdf-yank))
+
+;; Zathura-style J/K: whole page down/up (j/k already scroll by line).
+;; Bound from evil-collection's setup hook so its own pdf bindings,
+;; applied after the file loads, don't overwrite these.
+(defun my/evil-collection-pdf-page-keys (mode _keymaps)
+  (when (eq mode 'pdf)
+    (evil-define-key 'normal pdf-view-mode-map
+      "J" #'pdf-view-next-page-command
+      "K" #'pdf-view-previous-page-command)))
+(add-hook 'evil-collection-setup-hook #'my/evil-collection-pdf-page-keys)
 
 (provide 'pdf-tools-config)
 ;;;end pdf-tools-config.el

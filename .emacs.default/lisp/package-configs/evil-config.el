@@ -27,6 +27,18 @@
     (save-buffer)
     (my/kill-this-buffer))
 
+  (defun my/evil-write-and-bnext ()
+    "Save the current buffer, then go to the next buffer (:w | :bn)."
+    (interactive)
+    (save-buffer)
+    (evil-next-buffer))
+
+  (defun my/evil-write-and-bprev ()
+    "Save the current buffer, then go to the previous buffer (:w | :bp)."
+    (interactive)
+    (save-buffer)
+    (evil-prev-buffer))
+
   
 
   (my/mappings-evil)

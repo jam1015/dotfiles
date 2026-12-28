@@ -41,14 +41,9 @@
 ;;(advice-add 'corfu--hide :before (lambda (&rest _) (message "⟪ Corfu popup HIDE")))
 
 (defun my/eshell-corfu-return ()
-  "In Eshell, if Corfu popup is visible insert completion, then send input.
-When a visual command is running under `eat-eshell-mode', forward RET to
-the terminal via `eat-self-input' instead of submitting eshell input."
+  "In Eshell, if Corfu popup is visible insert completion, then send input."
   (interactive)
   (cond
-   ((or (bound-and-true-p eat--eshell-semi-char-mode)
-        (bound-and-true-p eat--eshell-char-mode))
-    (call-interactively #'eat-self-input))
    ((and (bound-and-true-p corfu-mode)
          (fboundp 'corfu--popup-visible-p)
          (corfu--popup-visible-p))

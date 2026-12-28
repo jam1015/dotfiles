@@ -257,7 +257,7 @@ for mode in normal locked; do
   riverctl map "$mode" None XF86AudioPrev         spawn '~/.config/river/scripts/media_prev.sh'
 done
 
-riverctl map prefix2 None e spawn 'riverctl enter-mode normal && emacsclient -c'
+riverctl map prefix2 None e spawn 'riverctl enter-mode normal && neomacsclient -c'
 riverctl map prefix2 None n spawn 'riverctl enter-mode normal && neovide'
 
 # Add this near your other normal-mode mappings (section I):

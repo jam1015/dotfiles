@@ -7,48 +7,31 @@ if not status_ok and vim.g.debug then
 end
 
 M.global_keymaps = function()
-  local opts = { noremap = true, silent = false }
+  -- Nvim 0.11+ ships global gr* LSP defaults (grn/grr/gra/gri/grt/grx).
+  -- Our buffer-local `gr` = references makes all of them (and `gr` itself)
+  -- wait for 'timeoutlen'. Everything they do lives under <leader>l, so
+  -- drop them. (gO = document symbols is kept; it doesn't collide.)
+  for _, spec in ipairs({
+    { "n", "grn" }, { "n", "grr" }, { { "n", "x" }, "gra" },
+    { "n", "gri" }, { "n", "grt" }, { "n", "grx" },
+  }) do
+    pcall(vim.keymap.del, spec[1], spec[2])
+  end
 
-  -- Global keymaps using which-key
+  -- Diagnostics are global (work in any buffer with diagnostics, LSP or
+  -- not). They sit in the <leader>l (LSP) group; [d / ]d are bracket-nav.
+  local function map(lhs, rhs, desc)
+    vim.keymap.set("n", lhs, rhs, { silent = false, desc = desc })
+  end
+  map("[d", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Prev Diagnostic")
+  map("]d", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next Diagnostic")
+  map("<leader>le", vim.diagnostic.open_float, "Diagnostics at Point")
+  map("<leader>lq", vim.diagnostic.setloclist, "Buffer Diagnostics → Loclist")
+  map("<leader>lQ", "<cmd>FzfxLspDiagnostics<cr>", "Workspace Diagnostics (picker)")
+
   local has_wk, wk = pcall(require, "which-key")
   if has_wk then
-    wk.add({
-      { "<leader>d", group = "LSP Diagnostics" }, -- Adding a group name for diagnostics
-      {
-        "<leader>de",
-        vim.diagnostic.open_float,
-        desc = "Open Diagnostic Float",
-      },
-      {
-        "[d",
-        function()
-          vim.diagnostic.jump({ count = -1, float = true })
-        end,
-        desc = "Go to Previous Diagnostic",
-      },
-      {
-        "]d",
-        function()
-          vim.diagnostic.jump({ count = 1, float = true })
-        end,
-        desc = "Go to Next Diagnostic",
-      },
-      {
-        "<leader>dq",
-        vim.diagnostic.setloclist,
-        desc = "Set Loclist for Diagnostics",
-      },
-    }, { mode = "n", silent = false })
-  else
-    -- Fallback if which-key is not available
-    vim.keymap.set("n", "<leader>de", vim.diagnostic.open_float, opts)
-    vim.keymap.set("n", "[d", function()
-      vim.diagnostic.jump({ count = -1, float = true })
-    end, opts)
-    vim.keymap.set("n", "]d", function()
-      vim.diagnostic.jump({ count = 1, float = true })
-    end, opts)
-    vim.keymap.set("n", "<leader>dq", vim.diagnostic.setloclist, opts)
+    wk.add({ { "<leader>l", group = "LSP" } })
   end
 end
 
@@ -60,6 +43,10 @@ local function local_keymaps(bufnr)
   local function map(lhs, rhs, desc, mode)
     vim.keymap.set(mode or { "n", "x" }, lhs, rhs, { buffer = bufnr, silent = false, desc = desc })
   end
+
+  -- Nvim sets a buffer-local K = hover on attach (before LspAttach fires).
+  -- Hover lives on <leader>lh; drop K so it keeps its 'keywordprg' meaning.
+  pcall(vim.keymap.del, "n", "K", { buffer = bufnr })
 
   -- g-prefixed navigation
   map("gD", vim.lsp.buf.declaration, "Go to Declaration")
@@ -74,6 +61,18 @@ local function local_keymaps(bufnr)
   map("<leader>lr", vim.lsp.buf.rename, "Rename Symbol")
   map("<leader>la", vim.lsp.buf.code_action, "Code Action")
   map("<leader>lf", function() vim.lsp.buf.format({ async = true }) end, "Format")
+  map("<leader>lA", function()
+    vim.lsp.buf.code_action({ context = { only = { "quickfix" } }, apply = true })
+  end, "Quickfix")
+  map("<leader>ls", vim.lsp.buf.document_symbol, "Document Symbols")
+  map("<leader>lS", vim.lsp.buf.workspace_symbol, "Workspace Symbols")
+
+  -- server lifecycle
+  map("<leader>lR", "<cmd>lsp restart<cr>", "Restart Server")
+  map("<leader>lX", function()
+    for _, c in ipairs(vim.lsp.get_clients()) do c:stop() end
+    vim.notify("Stopped all LSP clients")
+  end, "Stop All Servers")
 
   -- <leader>lw = workspace
   map("<leader>lwa", vim.lsp.buf.add_workspace_folder, "Add Folder")
@@ -110,7 +109,6 @@ local function local_keymaps(bufnr)
   local has_wk, wk = pcall(require, "which-key")
   if has_wk then
     wk.add({
-      { "<leader>l",  group = "LSP",       buffer = bufnr },
       { "<leader>lw", group = "Workspace", buffer = bufnr },
       { "<leader>lt", group = "Toggles",   buffer = bufnr },
     }, { mode = { "n", "x" } })

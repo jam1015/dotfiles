@@ -1,22 +1,26 @@
 ;;; -*- lexical-binding: t; -*-
 ;;; hook-functions.el --- Named functions for use in hook registrations
 
-(defun my/startup-open-eshell ()
-  "Open eshell on startup if no files were passed as arguments.
+(defun my/startup-open-terminal ()
+  "Open a ghostel terminal (zsh) on startup if no files were passed.
 For `server-after-make-frame', the new frame's selected buffer already
-reflects the files requested by `emacsclient'; skip eshell when such a
-buffer is visible so we don't displace the user's file.
-If elpaca is still processing its queues, defer the eshell open to
+reflects the files requested by `emacsclient'; skip when such a buffer
+is visible so we don't displace the user's file.  A daemon has no frame
+at `emacs-startup' time, so it waits for the first frame instead (a
+terminal needs a window to size itself).  `ghostel' reuses an existing
+*ghostel* buffer, so each new frame shows the same terminal.
+If elpaca is still processing its queues, defer to
 `elpaca-after-init-hook' so we don't hijack the elpaca-log window."
   (when (and (not (cdr command-line-args))
-             (not (buffer-file-name)))
+             (not (buffer-file-name))
+             (not (and (daemonp) (not (frame-parameter nil 'client)))))
     (if (and (featurep 'elpaca) (not elpaca-after-init-time))
-        (let ((fn (lambda () (my/startup-open-eshell))))
+        (let ((fn (lambda () (my/startup-open-terminal))))
           (add-hook 'elpaca-after-init-hook fn)
           (add-hook 'elpaca-after-init-hook
                     (lambda () (remove-hook 'elpaca-after-init-hook fn))
                     90))
-      (eshell))))
+      (ghostel))))
 
 (defun my/startup-reinit-evil-messages ()
   ;; *Messages* is created before packages load, so evil hooks fire before
@@ -26,7 +30,7 @@ If elpaca is still processing its queues, defer the eshell open to
       (evil-local-mode -1)
       (evil-local-mode 1))))
 
-(defvar my/default-theme 'doom-one)
+(defvar my/default-theme 'doom-acario-dark)
 
 (defvar my/default-font-family "CMU Typewriter Slashed")
 (defvar my/default-font-height 100)

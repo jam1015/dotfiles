@@ -351,3 +351,8 @@ cscope.out.files
 .local/share/pnpm/
 .local/share/zathura/
 
+
+# Runtime state written by apps into stowed dirs
+.config/fontforge/
+.emacs.default/agent/
+.local/share/zsh/

@@ -67,10 +67,10 @@
   (with-eval-after-load 'evil-leader
     (which-key-add-keymap-based-replacements evil-leader--default-map
       "b"   "+buffer"
-      "e"   "+eshell"
+      "a"   "+agent"
+      "t"   "+terminal"
       "n"   "+search"
       "SPC" "+eval"
-      "d"   "+lsp-diagnostics"
       "l"   "+lsp"
       "lw"  "+lsp-workspace"
       "lt"  "+lsp-toggles"))

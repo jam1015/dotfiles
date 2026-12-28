@@ -278,7 +278,7 @@ hl.define_submap("prefix2", "reset", function()
   hl.bind("o", hl.dsp.exec_cmd("nwg-displays"))
 
   -- Apps
-  hl.bind("e", hl.dsp.exec_cmd("emacsclient -c"))
+  hl.bind("e", hl.dsp.exec_cmd("neomacsclient -c"))
   hl.bind("n", hl.dsp.exec_cmd("neovide"))
   hl.bind("d", hl.dsp.exec_cmd("~/.config/hypr/scripts/launch_zsh_runner.sh"))
 

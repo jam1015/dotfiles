@@ -78,6 +78,20 @@ fi
 #plugins=( git )
 
 
+# Completion UI: fzf-tab (Tab opens an fzf picker) or autocomplete
+# (zsh-autocomplete's as-you-type menu).  They both take over Tab, so
+# only one loads.  Try the other for one shell: MY_COMPLETION_UI=autocomplete zsh
+: ${MY_COMPLETION_UI:=fzf-tab}
+
+# zsh-autocomplete must load before oh-my-zsh's compinit; it re-runs
+# compinit and binds its keys itself at the first prompt, after
+# `bindkey -v', so the bindings land in viins.  fzf-tab loads in
+# ~/.zshrc_personal (it needs compinit done first).
+if [[ $MY_COMPLETION_UI == autocomplete &&
+      -r /usr/share/zsh/plugins/zsh-autocomplete/zsh-autocomplete.plugin.zsh ]]; then
+    source /usr/share/zsh/plugins/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+fi
+
 if [ -d "$ZSH" ]; then
     source $ZSH/oh-my-zsh.sh
 else

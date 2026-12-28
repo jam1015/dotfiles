@@ -9,12 +9,14 @@ bindkey -v
 
 # Create necessary directories
 [[ -d ~/.local/state/zsh ]] || mkdir -p ~/.local/state/zsh
+[[ -d ~/.local/share/zsh ]] || mkdir -p ~/.local/share/zsh  # zsh-autocomplete recent dirs
 [[ -d ~/.local/bin ]] || mkdir -p ~/.local/bin
 [[ -d ~/.npm-global/bin ]] || mkdir -p ~/.npm-global/bin
 
 set -o vi
-# Load completions
-autoload -Uz compinit && compinit -i
+# Completions: compinit is run by oh-my-zsh and zsh-autocomplete (~/.zshrc).
+# Completion menu: fill rows left→right before going down.
+zstyle ':completion:*' list-rows-first yes
 
 set -o vi
 # ============================================================================
@@ -66,6 +68,7 @@ export GCM_CREDENTIAL_STORE="cache"
 
 # Document directories
 export tododir="$HOME/Documents/todo/"
+export resumes="$HOME/Documents/resumes/cv/"
 export diaries="$HOME/Documents/diaries/"
 export diaries_thoughts="${diaries}diaries_thoughts.md"
 export diaries_todo="${diaries}to_do_short.md"
@@ -106,7 +109,7 @@ HISTFILE=~/.zhistory
 KEYTIMEOUT=1  # Reduce mode switch delay
 
 # Useful emacs-style bindings even in vi mode
-bindkey '^R' history-incremental-pattern-search-backward
+# ^R: fzf history search (bound at the end of this file).
 #bindkey '^A' beginning-of-line
 #bindkey '^E' end-of-line
 #bindkey '^K' kill-line
@@ -128,10 +131,12 @@ if command -v nvim >/dev/null 2>&1; then
 fi
 
 # Emacs aliases
-if command -v emacs >/dev/null 2>&1; then
-  alias vid='emacs --with-profile doom'
-  alias vie='emacsclient -nw'
-  alias ec='emacsclient -nc'
+if command -v neomacs >/dev/null 2>&1; then
+  alias emacs='neomacs'
+  alias emacsclient='neomacsclient'   # daemon (emacs.service) is neomacs
+  alias vid='neomacs --with-profile doom'
+  alias vie='neomacsclient -nw'
+  alias ec='neomacsclient -nc'
 fi
 
 # Platform-specific aliases
@@ -361,3 +366,84 @@ fi
 
 # Only show this in interactive shells
 [[ -o interactive ]] && echo ".zshrc loaded successfully"
+
+# === Inside Emacs (ghostel) ===
+# Mirror the eshell aliases: `ff'/`vi' open files in Emacs buffers instead
+# of a terminal editor.  `ghostel_cmd' is ghostel's auto-injected helper; it
+# can only call functions listed in `ghostel-eval-cmds' (find-file is).
+# Outside ghostel, vi stays nvim.
+if [[ "${${INSIDE_EMACS-}%%,*}" = ghostel ]]; then
+    unalias vi 2>/dev/null
+    ff() {
+        if (( $# == 0 )); then ghostel_cmd dired "$PWD"; return; fi
+        local f
+        for f in "$@"; do ghostel_cmd find-file "${f:a}"; done
+    }
+    function vi { ff "$@"; }
+    # More Emacs views (whitelisted in ghostel-config.el)
+    view()      { ghostel_cmd view-file "${1:a}"; }
+    magit()     { ghostel_cmd magit-status "${${1:-$PWD}:a}"; }
+    ediff()     { ghostel_cmd ediff-files "${1:a}" "${2:a}"; }
+    emacs-man() { ghostel_cmd man "$*"; }
+    einfo()     { ghostel_cmd info "$1"; }
+    erg()       { ghostel_cmd consult-ripgrep "${${1:-$PWD}:a}"; }
+    vcd()       { ghostel_cmd vc-dir "${${1:-$PWD}:a}"; }
+fi
+
+# ============================================================================
+# FZF KEYS (^R history, ^T files, M-c cd)
+# ============================================================================
+# zsh-autocomplete binds its own keys (^R included) at the first prompt,
+# so fzf's bindings go in a one-shot precmd that runs after it.
+# ----------------------------------------------------------------------------
+# Completion UI (picked by MY_COMPLETION_UI in ~/.zshrc)
+# ----------------------------------------------------------------------------
+# fzf-tab: the AUR package (paru -S fzf-tab), else an oh-my-zsh custom clone.
+_my_fzf_tab=(/usr/share/zsh/plugins/fzf-tab/fzf-tab.plugin.zsh(N)
+             $ZSH_CUSTOM/plugins/fzf-tab/fzf-tab.plugin.zsh(N))
+if [[ $MY_COMPLETION_UI == fzf-tab && -n $_my_fzf_tab ]]; then
+    # Tab opens fzf over the completions.  Inside it: Tab / S-Tab and
+    # C-n / C-p move, Enter accepts, typing filters, < > switch groups.
+    zstyle ':completion:*' menu no                     # fzf-tab replaces the menu
+    zstyle ':completion:*:descriptions' format '[%d]'  # group names, for < >
+    zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
+    zstyle ':fzf-tab:*' switch-group '<' '>'
+    zstyle ':fzf-tab:*' fzf-flags --height=40% --layout=reverse
+    # Preview pane for cd: the directory's contents.
+    zstyle ':fzf-tab:complete:cd:*' fzf-preview \
+        'ls -1 --color=always -- $realpath'
+    source $_my_fzf_tab[1]
+fi
+unset _my_fzf_tab
+
+# zsh-autocomplete keys (only in autocomplete mode), Corfu-style, set
+# after zsh-autocomplete's own:
+#   Tab / S-Tab  enter the menu, then cycle next / previous (wraps)
+#   C-n / C-p    same as Tab / S-Tab
+#   C-RET        insert the best match
+# C-RET arrives as \e[27;5;13~ from ghostel, \e[13;5u from CSI-u terminals.
+_my_completion_keys() {
+    [[ $MY_COMPLETION_UI == autocomplete ]] || return 0
+    local cret
+    bindkey -M viins '^N' menu-select
+    bindkey -M viins '^P' menu-select
+    bindkey -M menuselect '^N' menu-complete
+    bindkey -M menuselect '^P' reverse-menu-complete
+    bindkey -M viins '^I'   menu-select
+    bindkey -M viins $'\e[Z' menu-select   # S-Tab
+    bindkey -M menuselect '^I'   menu-complete
+    bindkey -M menuselect $'\e[Z' reverse-menu-complete
+    for cret in $'\e[27;5;13~' $'\e[13;5u'; do
+        bindkey -M viins      "$cret" complete-word
+        bindkey -M menuselect "$cret" accept-line
+    done
+}
+
+_my_fzf_keys() {
+    add-zsh-hook -d precmd _my_fzf_keys
+    [[ -r /usr/share/fzf/key-bindings.zsh ]] &&
+        source /usr/share/fzf/key-bindings.zsh
+    _my_completion_keys
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd _my_fzf_keys

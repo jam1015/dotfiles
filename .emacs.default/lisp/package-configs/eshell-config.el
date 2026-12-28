@@ -9,8 +9,6 @@
 ;;   where the previous one left off.
 ;; * A small set of convenience aliases (`ff'/`vi' to open files in
 ;;   Emacs, `ll'/`la' for common `ls' invocations).
-;; * Evil-aware RET handling that cooperates with `eat-eshell-mode'
-;;   so TUIs running under Eshell receive their own keystrokes.
 ;; * `C-w'-prefixed window-management bindings in insert state,
 ;;   mirroring the normal-state evil window map.
 
@@ -162,22 +160,13 @@ re-entering `eshell-mode' keeps them active."
       (when (fboundp 'evil-insert)
         (evil-insert 1))))
 
-  (defun my/eshell-send-input-or-eat ()
-    "Submit eshell input, or forward RET to eat when a TUI is running.
-When `eat-eshell-mode' has put the buffer under a visual subprocess,
-RET must reach the child process as a terminal keystroke instead of
-being interpreted as `eshell-send-input'."
-    (interactive)
-    (if (or (bound-and-true-p eat--eshell-semi-char-mode)
-            (bound-and-true-p eat--eshell-char-mode))
-        (call-interactively #'eat-self-input)
-      (eshell-send-input)))
-
   (defun my/setup-eshell-evil-window-keys ()
     "Bind evil window-management keys (C-w …) in Eshell's insert state.
-Also routes RET through `my/eshell-send-input-or-eat' and frees
-plain `C-w' so it can act as a prefix instead of deleting a word."
-    (evil-define-key 'insert eshell-mode-map (kbd "RET") #'my/eshell-send-input-or-eat)
+Also frees plain `C-w' so it can act as a prefix instead of deleting
+a word."
+    ;; Visual commands run in their own ghostel buffer (ghostel-config.el),
+    ;; so RET in eshell itself is always plain input.
+    (evil-define-key 'insert eshell-mode-map (kbd "RET") #'eshell-send-input)
     (evil-define-key 'insert eshell-mode-map (kbd "C-w") nil)
     (evil-define-key 'insert eshell-mode-map (kbd "C-w h") #'evil-window-left)
     (evil-define-key 'insert eshell-mode-map (kbd "C-w j") #'evil-window-down)

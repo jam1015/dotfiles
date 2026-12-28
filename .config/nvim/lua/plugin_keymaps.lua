@@ -64,6 +64,18 @@
 --   <leader>tq → <leader>teq
 -- hereterm:    <C-;> unchanged; <leader>tt added as alternate
 -- nvim_smart_termsplit: <C-w>s/v/t unchanged; <leader>ts/<leader>tv/<leader>tT added
+-- lsp diagnostics (consolidated into lsp group):
+--   <leader>de  → <leader>le    (diagnostic float)
+--   <leader>dq  → <leader>lq    (diagnostics → loclist)
+--   (<leader>d group retired; <leader>ds is still nvim-surround delete)
+--   <leader>fzx also on <leader>lQ  (workspace diagnostics picker)
+-- lsp (parity with emacs eglot):
+--   <leader>ls / lS  document / workspace symbols (builtin; snipe_lsp is disabled,
+--                    and if re-enabled its ls/lsh/lsv would shadow this)
+--   <leader>lA       quickfix code action
+--   <leader>lR / lX  restart server / stop all servers
+--   nvim 0.11+ default grn/grr/gra/gri/grt/grx removed (made `gr` lag)
+--   nvim default buffer-local K (hover) removed; hover is <leader>lh only
 -- bufjump:
 --   <leader>[b  → <leader>b[    (buffer history back)
 --   <leader>]b  → <leader>b]    (buffer history forward)
@@ -234,7 +246,7 @@ end
 function M.snipe_lsp()
 	local wk = require("which-key")
 	wk.add({
-		{ "<leader>l", group = "lsp" },
+		{ "<leader>l", group = "LSP" },
 		{ "<leader>ls", "<cmd>SnipeLspSymbols<CR>", desc = "LSP symbols" },
 		{ "<leader>lsh", "<cmd>SnipeLspSymbolsSplit<CR>", desc = "LSP symbols (h-split)" },
 		{ "<leader>lsv", "<cmd>SnipeLspSymbolsVSplit<CR>", desc = "LSP symbols (v-split)" },

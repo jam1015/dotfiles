@@ -792,13 +792,13 @@
                 } },
             },
 
-            // ── Spawn: emacsclient ──────────────────────────────────────
+            // ── Spawn: neomacsclient ──────────────────────────────────────
             .{
                 .mode = "prefix2",
                 .keysym = "e",
                 .modifiers = .{},
                 .event = .{ .click = .{
-                    .pressed = .{ .spawn = .{ .argv = .{ "emacsclient", "-c" } } },
+                    .pressed = .{ .spawn = .{ .argv = .{ "neomacsclient", "-c" } } },
                     .released = .{ .switch_mode = .{ .mode = "default" } },
                 } },
             },

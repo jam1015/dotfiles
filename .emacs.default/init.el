@@ -80,12 +80,16 @@
 (require 'doom-themes-config)
 (require 'forget-me-not-config)
 (require 'all-the-icons-config)
+(require 'indent-bars-config)
 
 
 ;;; utilities
 ;; (require 'perspective-config)
-(require 'eat-config)
-(require 'slime-eat-config)
+(require 'ghostel-config)
+(require 'man-config)
+(require 'claude-code-ide-config)
+(require 'agent-shell-user-config)
+(require 'send-to-term-config)
 (require 'dirvish-config)
 (require 'gnus-config)
 (require 'erc-config)

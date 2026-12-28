@@ -19,7 +19,19 @@
   (define-key evil-ex-completion-map [up]              #'previous-complete-history-element)
   (define-key evil-ex-completion-map [down]            #'next-complete-history-element)
   (evil-ex-define-cmd "bd[elete]" #'my/kill-this-buffer)
-  (evil-ex-define-cmd "wbd"       #'my/evil-write-and-bdelete))
+  (evil-ex-define-cmd "wbd"       #'my/evil-write-and-bdelete)
+  (evil-ex-define-cmd "wbn"       #'my/evil-write-and-bnext)
+  (evil-ex-define-cmd "wbp"       #'my/evil-write-and-bprev)
+  ;; Guard against accidental :q / :wq — make them buffer-only,
+  ;; and move the real (window/frame-closing) versions to capitals.
+  (evil-ex-define-cmd "q[uit]"    #'my/kill-this-buffer)
+  (evil-ex-define-cmd "wq"        #'my/evil-write-and-bdelete)
+  (evil-ex-define-cmd "Q[uit]"    #'evil-quit)
+  (evil-ex-define-cmd "WQ"        #'evil-save-and-close)
+  (evil-ex-define-cmd "wQ"        #'evil-save-and-close)
+  ;; :x is :wq by another name; guard it the same way.
+  (evil-ex-define-cmd "x[it]"     #'my/evil-write-and-bdelete)
+  (evil-ex-define-cmd "X[it]"     #'evil-save-modified-and-close))
 
 
 ;;; ============================================================
@@ -35,7 +47,7 @@
     evil-god-toggle-mode-map
     (kbd "C-,") (lambda () (interactive) (evil-god-toggle-execute-in-god-off-state nil)))
   ;; [escape]: return to normal from any god state
-  (evil-define-key '(god god-off god-once)
+  (evil-define-key '(god god-once)
     evil-god-toggle-mode-map
     [escape] (lambda () (interactive)
                (evil-god-toggle-stop-god-state-maybe-visual 'normal)))
@@ -58,12 +70,19 @@
 (defun my/mappings-evil-leader ()
   (evil-leader/set-leader "<SPC>")
   (evil-leader/set-key
-    "ee"    #'eshell
+    "tt"    #'my/ghostel-new
+    "tT"    #'ghostel
+    "t;"    #'my/ghostel-toggle
+    "tk"    #'my/ghostel-toggle-kill
+    "te"    #'eshell
     "bb"    #'consult-buffer
     "bk"    #'my/kill-this-buffer
     "nh"    #'evil-search-highlight-persist-remove-all
     ":"     #'execute-extended-command
-    "SPC :" #'eval-expression)
+    "SPC :" #'eval-expression
+    "aa"    #'agent-shell
+    "ac"    #'agent-shell-anthropic-start-claude-code
+    "ai"    #'claude-code-ide-menu)
   ;; explicit sub-keymap alternative (commented out — "SPC :" should work natively)
   ;; (let ((spc-map (make-sparse-keymap)))
   ;;   (define-key spc-map (kbd ":") #'eval-expression)
@@ -287,10 +306,88 @@
 ;;; UNIMPAIRED
 ;;; ============================================================
 
+(defun my/--hyprctl-json (&rest args)
+  "Run hyprctl with ARGS plus -j and parse its JSON output."
+  (with-temp-buffer
+    (when (eql 0 (apply #'call-process "hyprctl" nil t nil (append args '("-j"))))
+      (goto-char (point-min))
+      (ignore-errors (json-parse-buffer :object-type 'alist)))))
+
+(defun my/--hyprland-p (frame)
+  "Non-nil if FRAME is a Wayland frame under Hyprland with hyprctl available."
+  (and (eq (framep frame) 'pgtk)
+       (getenv "HYPRLAND_INSTANCE_SIGNATURE")
+       (executable-find "hyprctl")))
+
+(defun my/--hyprland-focus-by-address (frame)
+  "Focus FRAME's Hyprland window, found by pid and title.
+Return non-nil if a matching window was found and focused."
+  (let* ((title (or (frame-parameter frame 'title)
+                    (frame-parameter frame 'name)))
+         (active (alist-get 'address (my/--hyprctl-json "activewindow")))
+         (matches (seq-filter
+                   (lambda (c)
+                     (and (eql (alist-get 'pid c) (emacs-pid))
+                          (equal (alist-get 'title c) title)))
+                   (my/--hyprctl-json "clients")))
+         ;; Several frames can share a title; prefer one that isn't
+         ;; the window we're leaving.
+         (target (or (seq-find (lambda (c)
+                                 (not (equal (alist-get 'address c) active)))
+                               matches)
+                     (car matches))))
+    (when target
+      (eql 0 (call-process "hyprctl" nil nil nil "dispatch"
+                           (format "hl.dsp.focus({ window = \"address:%s\" })"
+                                   (alist-get 'address target)))))))
+
+(defun my/--hyprland-set-focus-on-activate (on)
+  "Set Hyprland's misc:focus_on_activate to ON (non-nil means true)."
+  (call-process "hyprctl" nil nil nil "eval"
+                (format "hl.config({ misc = { focus_on_activate = %s } })"
+                        (if on "true" "false"))))
+
+(defun my/--hyprland-focus-via-activate (frame)
+  "Focus FRAME by letting Hyprland honor Emacs's own focus request.
+Turn misc:focus_on_activate on just long enough for the request to
+land, then restore its previous value, so other apps still can't
+steal focus."
+  (let ((was-on (eq t (alist-get 'bool (my/--hyprctl-json
+                                        "getoption" "misc:focus_on_activate")))))
+    (unless was-on (my/--hyprland-set-focus-on-activate t))
+    (select-frame-set-input-focus frame)
+    ;; The activation request reaches Hyprland asynchronously.
+    (unless was-on
+      (run-at-time 0.5 nil #'my/--hyprland-set-focus-on-activate nil))))
+
+(defun my/--focus-frame-window (frame)
+  "Make sure the window manager gives keyboard focus to FRAME.
+`other-frame' already selects FRAME and asks for focus, which is
+enough on X11 and most compositors.  Hyprland ignores that request
+\(misc:focus_on_activate is off), so there, focus FRAME's window by
+address, and if it can't be found, temporarily allow activation."
+  (when (my/--hyprland-p frame)
+    (or (my/--hyprland-focus-by-address frame)
+        (my/--hyprland-focus-via-activate frame))))
+
+(defun my/prev-frame (&optional count)
+  "Select the COUNTth previous frame."
+  (interactive "p")
+  (other-frame (- (or count 1)))
+  (my/--focus-frame-window (selected-frame)))
+
+(defun my/next-frame (&optional count)
+  "Select the COUNTth next frame."
+  (interactive "p")
+  (other-frame (or count 1))
+  (my/--focus-frame-window (selected-frame)))
+
 (defun my/mappings-unimpaired ()
   (evil-collection-define-key 'normal 'evil-collection-unimpaired-mode-map
     "[t" #'tab-bar-switch-to-prev-tab
-    "]t" #'tab-bar-switch-to-next-tab)
+    "]t" #'tab-bar-switch-to-next-tab
+    "[f" #'my/prev-frame
+    "]f" #'my/next-frame)
   (with-eval-after-load 'evil-leader
     (evil-leader/set-key
       "[t" #'xref-go-back
@@ -298,41 +395,107 @@
 
 
 ;;; ============================================================
-;;; SLIME-EAT
+;;; SEND-TO-TERM
 ;;; ============================================================
 
-(defun my/mappings-slime-eat ()
+(defun my/mappings-send-to-term ()
   ;; `gz' is an evil operator; evil handles `gzz' as "operator on current
   ;; line" automatically (same convention as dd/yy/cc), so no separate binding.
-  (evil-define-key '(normal visual) slime-eat-mode-map
-    "gz" #'slime-eat-send-op))
+  (evil-define-key '(normal visual) send-to-term-mode-map
+    "gz" #'send-to-term-op))
 
 
 ;;; ============================================================
 ;;; EGLOT  (mirrors nvim LSP keymap)
 ;;; ============================================================
-;; Layout:
-;;   gd / gD / gi / gr        buffer-local in eglot-managed buffers
-;;   [d / ]d                  prev/next diagnostic (eglot buffers only)
-;;   <leader>l*               LSP actions (global; no-op if no server)
-;;   <leader>lw*              workspace folders
-;;   <leader>lt*              toggles (inlay hints, diagnostics)
-;;   <leader>d*               diagnostics (open float, loclist)
+;; Layout (same keys / same meaning as nvim lsp_handlers.lua):
+;;   gd / gD / gi / gr        definition / declaration / impl / refs (eglot buffers)
+;;   [d / ]d                  prev/next diagnostic (global)
+;;   <leader>l{h,k,d,r,a,f}   hover, signature, type-def, rename, code action, format
+;;   <leader>lA               quickfix code action
+;;   <leader>ls / lS          document / workspace symbols
+;;   <leader>le               diagnostics on current line   (nvim open_float)
+;;   <leader>lq / lQ          buffer list / project picker  (nvim loclist / fzfx)
+;;   <leader>lR / lX          restart server / shut down all servers
+;;   <leader>lwl              show workspace root
+;;   <leader>lt{i,d}          toggle inlay hints / diagnostics
 ;;
-;; Conflict audit vs existing leader keys ("ee" "bb" "bk" "nh" ":"
-;; "SPC :" "[t" "]t"): none — `l' and `d' are unused at top level.
+;; Diagnostics commands are backend-agnostic: they use flycheck when it
+;; is on (elisp etc.) and flymake otherwise (eglot buffers — flycheck is
+;; switched off there by eglot-config.el so there is one source of truth).
 ;;
 ;; `gi' and `gd' are default evil bindings (insert-resume,
 ;; goto-definition); we rebind them only inside eglot-managed buffers
 ;; via `evil-define-key' on `eglot-mode-map', so normal evil behavior
 ;; is preserved everywhere else.
 
-(defun my/eglot-diagnostic-open-float ()
-  "Show flymake diagnostics at point in a popup (nvim :diagnostic.open_float)."
+(defun my/diag-backend ()
+  "Return the active diagnostics backend in this buffer, or nil."
+  (cond ((bound-and-true-p flycheck-mode) 'flycheck)
+        ((bound-and-true-p flymake-mode)  'flymake)))
+
+(defun my/diag-prev ()
+  "Go to the previous diagnostic (flycheck or flymake)."
   (interactive)
-  (if (fboundp 'flymake-show-buffer-diagnostics)
-      (flymake-show-buffer-diagnostics)
-    (message "no flymake")))
+  (pcase (my/diag-backend)
+    ('flycheck (call-interactively #'flycheck-previous-error))
+    ('flymake  (call-interactively #'flymake-goto-prev-error))
+    (_ (user-error "No diagnostics backend in this buffer"))))
+
+(defun my/diag-next ()
+  "Go to the next diagnostic (flycheck or flymake)."
+  (interactive)
+  (pcase (my/diag-backend)
+    ('flycheck (call-interactively #'flycheck-next-error))
+    ('flymake  (call-interactively #'flymake-goto-next-error))
+    (_ (user-error "No diagnostics backend in this buffer"))))
+
+(defun my/diag-line ()
+  "Echo diagnostics on the current line (nvim `vim.diagnostic.open_float')."
+  (interactive)
+  (let* ((beg (line-beginning-position)) (end (line-end-position))
+         (msgs (pcase (my/diag-backend)
+                 ('flycheck (mapcar #'flycheck-error-message
+                                    (flycheck-overlay-errors-in beg end)))
+                 ('flymake  (mapcar #'flymake-diagnostic-text
+                                    (flymake-diagnostics beg end)))
+                 (_ (user-error "No diagnostics backend in this buffer")))))
+    (if msgs
+        (message "%s" (mapconcat #'identity (delete-dups msgs) "\n"))
+      (message "No diagnostics on this line"))))
+
+(defun my/diag-list-buffer ()
+  "List this buffer's diagnostics (nvim `vim.diagnostic.setloclist')."
+  (interactive)
+  (pcase (my/diag-backend)
+    ('flycheck (flycheck-list-errors))
+    ('flymake  (flymake-show-buffer-diagnostics))
+    (_ (user-error "No diagnostics backend in this buffer"))))
+
+(defun my/diag-pick-project ()
+  "Fuzzy-pick project diagnostics (nvim FzfxLspDiagnostics).
+Flycheck has no project-wide view, so it falls back to the buffer list."
+  (interactive)
+  (pcase (my/diag-backend)
+    ('flycheck (flycheck-list-errors))
+    (_ (consult-flymake t))))
+
+(defvar-local my/diag--disabled-backend nil
+  "Backend turned off by `my/toggle-diagnostics', to restore on re-toggle.")
+
+(defun my/toggle-diagnostics ()
+  "Toggle whichever diagnostics backend this buffer uses."
+  (interactive)
+  (pcase (my/diag-backend)
+    ('flycheck (flycheck-mode -1) (setq my/diag--disabled-backend 'flycheck)
+               (message "Diagnostics disabled"))
+    ('flymake  (flymake-mode -1)  (setq my/diag--disabled-backend 'flymake)
+               (message "Diagnostics disabled"))
+    (_ (pcase (or my/diag--disabled-backend
+                  (if (bound-and-true-p eglot--managed-mode) 'flymake 'flycheck))
+         ('flycheck (flycheck-mode 1))
+         ('flymake  (flymake-mode 1)))
+       (message "Diagnostics enabled"))))
 
 (defun my/eglot-format-buffer-or-region ()
   "Format region if active, else whole buffer (async)."
@@ -348,13 +511,6 @@
       (progn (eglot-inlay-hints-mode -1) (message "Inlay hints disabled"))
     (eglot-inlay-hints-mode 1) (message "Inlay hints enabled")))
 
-(defun my/eglot-toggle-diagnostics ()
-  "Toggle flymake (eglot's diagnostics backend) in the current buffer."
-  (interactive)
-  (if (bound-and-true-p flymake-mode)
-      (progn (flymake-mode -1) (message "Diagnostics disabled"))
-    (flymake-mode 1) (message "Diagnostics enabled")))
-
 (defun my/eglot-list-workspace-folders ()
   "Print the project root serving as eglot's workspace folder."
   (interactive)
@@ -364,7 +520,7 @@
       (message "project: %s" (and proj (project-root proj))))))
 
 (defun my/mappings-eglot ()
-  ;; Buffer-local navigation + diagnostic-nav inside eglot buffers.
+  ;; Buffer-local navigation inside eglot buffers.
   ;;
   ;; Keys marked [e-c] are also set by evil-collection's eglot module
   ;; (modes/eglot/evil-collection-eglot.el); listed here redundantly so
@@ -374,44 +530,51 @@
   (evil-define-key '(normal visual) eglot-mode-map
     ;;                                                     ;; source
     (kbd "gd")  #'xref-find-definitions                    ; [e-c] same
-    (kbd "gD")  #'xref-find-references                     ; [e-c sets: xref-find-definitions-other-window]
-                                                           ;   ours diverges — nvim parity (gD = declaration ≈ refs)
+    (kbd "gD")  #'eglot-find-declaration                   ; [e-c sets: xref-find-definitions-other-window]
+                                                           ;   ours diverges — nvim parity
     (kbd "g5")  #'xref-find-definitions-other-frame        ; [e-c] redundant
     (kbd "C-t") #'xref-go-back                             ; [e-c sets: xref-pop-marker-stack, deprecated alias]
-    (kbd "K")   #'eldoc-doc-buffer                         ; [e-c] redundant
+    (kbd "K")   nil                                        ; [e-c sets: eldoc-doc-buffer] — unbound;
+                                                           ;   hover is <leader>lh, K falls back to evil-lookup
     (kbd "gr")  #'xref-find-references                     ; [e-c] only when `evil-collection-want-find-usages-bindings'
     ;; Extras not in evil-collection:
-    (kbd "gi")  #'eglot-find-implementation                ; ours
-    (kbd "[d")  #'flymake-goto-prev-error                  ; ours
-    (kbd "]d")  #'flymake-goto-next-error)                 ; ours
+    (kbd "gi")  #'eglot-find-implementation)               ; ours
+
+  ;; Diagnostic nav is global (nvim parity): works under flycheck too.
+  (evil-define-key '(normal visual) 'global
+    (kbd "[d") #'my/diag-prev
+    (kbd "]d") #'my/diag-next)
 
   ;; Global leader bindings (safe: commands error cleanly when no
   ;; server is attached, matching vim.lsp.buf.* behavior).
   (with-eval-after-load 'evil-leader
     (evil-leader/set-key
-     ;; <leader>d — Diagnostics
-     "de" #'my/eglot-diagnostic-open-float
-     "dq" #'flymake-show-project-diagnostics
-
-     ;; <leader>l — LSP
-     "lh" #'eldoc-doc-buffer             ; hover
+     ;; <leader>l — LSP actions
+     "lh" #'eldoc-doc-buffer             ; hover (K deliberately unbound)
      "lk" #'eldoc                        ; signature help (eldoc shows it)
      "ld" #'eglot-find-typeDefinition
      "lr" #'eglot-rename
      "la" #'eglot-code-actions
+     "lA" #'eglot-code-action-quickfix
      "lf" #'my/eglot-format-buffer-or-region
+     "ls" #'consult-imenu                ; document symbols (eglot feeds imenu)
+     "lS" #'xref-find-apropos            ; workspace symbols (eglot backend)
 
-     ;; <leader>lw — workspace / server lifecycle
-     ;; (eglot has no interactive add/remove-workspace-folder; closest
-     ;; analogues are reconnect and shutdown-all.)
-     "lws" #'eglot-shutdown-all
-     "lwr" #'eglot-reconnect
+     ;; <leader>l — diagnostics
+     "le" #'my/diag-line
+     "lq" #'my/diag-list-buffer
+     "lQ" #'my/diag-pick-project
+
+     ;; <leader>l — server lifecycle
+     "lR" #'eglot-reconnect
+     "lX" #'eglot-shutdown-all
+
+     ;; <leader>lw — workspace (eglot has no add/remove folder)
      "lwl" #'my/eglot-list-workspace-folders
 
-     ;; <leader>lt — toggles
+     ;; <leader>lt — toggles (eglot has no code lens, so no ltl)
      "lti" #'my/eglot-toggle-inlay-hints
-     "ltl" #'eglot-code-action-quickfix ; eglot has no codelens UX; use QF
-     "ltd" #'my/eglot-toggle-diagnostics)))
+     "ltd" #'my/toggle-diagnostics)))
 
 
 ;;; ============================================================
@@ -437,6 +600,12 @@
       "mv" #'TeX-view
       "mk" #'TeX-kill-job)))
 
+
+;;; ============================================================
+;;; AGENT-SHELL
+;;; ============================================================
+
+(defun my/mappings-agent-shell ())
 
 (provide 'package-mappings)
 ;;; end package-mappings.el

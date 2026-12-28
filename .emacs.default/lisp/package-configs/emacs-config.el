@@ -6,9 +6,9 @@
   :init
   (require 'hook-functions)
 
-  :hook ((emacs-startup               . my/startup-open-eshell)
+  :hook ((emacs-startup               . my/startup-open-terminal)
          (emacs-startup               . my/startup-reinit-evil-messages)
-         (server-after-make-frame     . my/startup-open-eshell)
+         (server-after-make-frame     . my/startup-open-terminal)
          (elpaca-after-init           . my/elpaca-after-init)
          (window-buffer-change-functions . my/kill-scratch-when-other-buffers)
          (after-change-major-mode-hook   . my/repl-unify-return-bindings))
@@ -62,6 +62,14 @@
   (with-eval-after-load 'info
     (info-initialize))
   )
+
+;; Neomacs: turn off the cursor effects it ships on by default.
+;; Blinking already follows `blink-cursor-mode' (off above).  Never
+;; loads in GNU Emacs, which has no `neomacs-effects'.
+(with-eval-after-load 'neomacs-effects
+  (setopt neomacs-cursor-motion-enabled nil)        ; cursor sliding/trail
+  (customize-set-variable 'neomacs-effect-cursor-color-cycle
+                          '(:enabled nil)))         ; rainbow cursor
 
 
 (provide 'emacs-config)

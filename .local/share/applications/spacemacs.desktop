@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Spacemacs
 Comment=Launch Emacs with the Spacemacs profile
-Exec=emacs --with-profile spacemacs
+Exec=neomacs --with-profile spacemacs
 Icon=spacemacs-logo
 Type=Application
 Categories=Utility;TextEditor;

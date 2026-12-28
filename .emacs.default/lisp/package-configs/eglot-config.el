@@ -97,6 +97,15 @@
   ;; overlays, use fringe indicators + echo area + eldoc.
   (setq-default flymake-indicator-type 'fringes)
 
+  ;; One diagnostics source per buffer: flycheck is on for all prog-mode
+  ;; buffers (flycheck-config.el), but eglot reports through flymake.
+  ;; Turn flycheck off while eglot manages the buffer; restore it if
+  ;; eglot lets go (shutdown / reconnect turns managed-mode off then on).
+  (add-hook 'eglot-managed-mode-hook
+            (lambda ()
+              (when (fboundp 'flycheck-mode)
+                (flycheck-mode (if (eglot-managed-p) -1 1)))))
+
   (my/mappings-eglot))
 
 (provide 'eglot-config)

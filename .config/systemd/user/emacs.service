@@ -1,10 +1,10 @@
 [Unit]
-Description=Emacs: the extensible, self-documenting text editor
+Description=Neomacs (Emacs) daemon
 
 [Service]
 Type=forking
-ExecStart=/usr/bin/emacs --daemon
-ExecStop=/usr/bin/emacsclient --eval "(kill-emacs)"
+ExecStart=/usr/bin/neomacs --daemon
+ExecStop=/usr/bin/neomacsclient --eval "(kill-emacs)"
 Restart=on-failure
 PassEnvironment=WAYLAND_DISPLAY DISPLAY XAUTHORITY
 
