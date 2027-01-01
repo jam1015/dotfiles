@@ -21,12 +21,11 @@ hl.env("QT_IM_MODULE", "fcitx")
 hl.env("XMODIFIERS", "@im=fcitx")
 hl.env("SDL_IM_MODULE", "fcitx")
 hl.env("GLFW_IM_MODULE", "ibus")
-hl.env("GTK_THEME", "Arc-Dark")
 hl.env("QT_STYLE_OVERRIDE", "adwaita")
 hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
 hl.env("GCM_PROFILE_FILE", "/usr/share/color/icc/framework-2.8k.icc")
 hl.env("ICC_PROFILE", "/usr/share/color/icc/framework-2.8k.icc")
-hl.env("XCURSOR_THEME", "Breeze5")
+hl.env("XCURSOR_THEME", "breeze_cursors")
 hl.env("XCURSOR_SIZE", "24")
 
 -- ─── C) Autostart ─────────────────────────────────────────────────────────────
